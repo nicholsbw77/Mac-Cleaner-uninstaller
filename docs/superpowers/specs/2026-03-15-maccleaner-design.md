@@ -89,6 +89,10 @@ Sidebar + Content pattern (like Finder, System Settings):
 
 The scanner reads the app's `Info.plist` to extract bundle ID, developer, and helper app references.
 
+**Symlinks and aliases:** If a found file is a symlink or alias, the scanner follows and includes the target. Only the link is removed, not the target (unless the target is also independently matched).
+
+**Performance:** `mdfind` calls use a 10-second timeout. Scans run in a background thread with progress reporting. Users can cancel an in-progress scan; partial results are discarded.
+
 ## Install Monitor
 
 1. User clicks "Start Monitoring"
@@ -101,10 +105,11 @@ The scanner reads the app's `Info.plist` to extract bundle ID, developer, and he
 
 ### Snapshotted directories
 - `/Applications/`
-- `~/Library/` (all subdirectories)
-- `/Library/` (all subdirectories)
-- `~/Library/LaunchAgents/`, `/Library/LaunchDaemons/`
+- `~/Library/` (all subdirectories, includes LaunchAgents)
+- `/Library/` (all subdirectories, includes LaunchDaemons — reads may require Full Disk Access)
 - `/usr/local/`
+
+**Note:** Snapshots only record paths and modification times (not file contents), so they are fast and lightweight. Directories requiring elevated access are skipped gracefully if permission is unavailable, with a warning to the user.
 
 ## Data Layer
 
@@ -118,15 +123,19 @@ SQLite database at `~/Library/Application Support/MacCleaner/maccleaner.db`.
 
 ## File Removal
 
-- Default: `send2trash` library (uses macOS Trash with undo support)
-- Optional permanent delete: `shutil.rmtree` for directories, `os.remove` for files
-- Elevated privileges: prompt user, use `osascript` for native macOS authorization dialog
+- **Default:** `send2trash` library (uses macOS Trash with undo support)
+- **Optional permanent delete:** `shutil.rmtree` for directories, `os.remove` for files
+- **Elevated privileges:** prompt user, use `osascript` for native macOS authorization dialog. Required for files in `/Library/`, `/usr/local/`, and other root-owned paths.
+- **Removal order:** Children before parents (files first, then empty directories)
+- **Uninstall scope:** The .app bundle is always included. Scanned remnant files are pre-checked by confidence (Definite checked by default, Probable/Possible unchecked). User can toggle any file before confirming.
+- **Crash recovery:** Each file removal is logged to the database with status (pending/completed). If the app crashes mid-removal, on next launch it shows a recovery dialog listing what was and wasn't removed.
 - All removals logged to scan_history
+- **SQLite concurrency:** WAL mode enabled; UI reads and background writes don't block each other
 
 ## Error Handling & Safety
 
 - **Protected apps:** System apps (`/System/Applications/`) excluded from app list
-- **SIP-protected paths:** Detected and marked non-removable with explanation
+- **SIP-protected paths:** Detected by attempting access and catching permission errors; marked non-removable with explanation
 - **Pre-removal summary:** Confirmation dialog listing every file, total size, removal method before any action
 - **Permissions:** Clear message guiding user to grant Full Disk Access if needed
 - **Crash safety:** Removals logged to database before deletion
