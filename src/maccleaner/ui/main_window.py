@@ -169,8 +169,31 @@ class MainWindow(QMainWindow):
             self.status_bar.showMessage(f"Removed {removed} items from {app_info.name}.")
         else:
             self.status_bar.showMessage(
-                f"Removed {removed} items. {failed} failed (may need Full Disk Access)."
+                f"Removed {removed} items. {failed} failed."
             )
+            # Check if any failures are due to Full Disk Access
+            fda_hint = self._has_fda_failures()
+            if fda_hint:
+                QMessageBox.information(
+                    self,
+                    "Some Files Could Not Be Removed",
+                    f"Removed {removed} items successfully.\n\n"
+                    f"{failed} item(s) in ~/Library/Containers or "
+                    f"~/Library/Group Containers could not be removed.\n\n"
+                    f"To remove these, grant MacCleaner Full Disk Access:\n"
+                    f"System Settings → Privacy & Security → Full Disk Access",
+                )
 
         # Refresh the app list so removed apps no longer appear
         self.apps_view.refresh_apps()
+
+    def _has_fda_failures(self) -> bool:
+        """Check if the most recent scan has any fda_required failures."""
+        if not self.db:
+            return False
+        incomplete = self.db.get_incomplete_scans()
+        if not incomplete:
+            return False
+        latest = incomplete[-1]
+        files = self.db.get_scan_files(latest.id)
+        return any(f.removal_status == "fda_required" for f in files)

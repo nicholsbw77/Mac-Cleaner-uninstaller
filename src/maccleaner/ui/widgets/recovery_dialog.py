@@ -1,3 +1,7 @@
+import logging
+import shlex
+from pathlib import Path
+
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
     QTreeWidget, QTreeWidgetItem, QHeaderView
@@ -6,8 +10,9 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QBrush
 
 from maccleaner.db.models import ScanRecord, ScanFile
-from maccleaner.scanner.remover import FileRemover
-from maccleaner.scanner.results import FoundFile
+from maccleaner.utils.privileges import needs_privileges, needs_full_disk_access, run_privileged_batch
+
+log = logging.getLogger(__name__)
 
 
 # Status colours
@@ -129,33 +134,68 @@ class RecoveryDialog(QDialog):
         self._retry_btn.setEnabled(has_failed)
 
     def _retry_failed(self):
+        """Retry all failed file removals without creating new scan records.
+
+        Batches privileged files into a single admin prompt, skips FDA-protected
+        files (they can't be removed without Full Disk Access entitlement).
+        """
         if not self.db:
             return
 
-        remover = FileRemover(self.db, method="permanent")
+        # Collect all failed files across all scans, grouped by type
+        normal_items: list[tuple[ScanRecord, ScanFile, Path]] = []
+        priv_items: list[tuple[ScanRecord, ScanFile, Path]] = []
 
         for record, files in self._scans:
-            failed_files = [
-                FoundFile(
-                    path=__import__("pathlib").Path(sf.file_path),
-                    size=0,
-                    confidence="definite",
-                )
-                for sf in files
-                if sf.removal_status == "failed"
-            ]
-            if not failed_files:
-                continue
-            remover.remove_files(
-                failed_files,
-                app_name=record.app_name,
-                bundle_id=record.bundle_id,
-            )
-            # Mark the original record as dismissed after retry attempt
-            if record.id is not None:
+            for sf in files:
+                if sf.removal_status != "failed":
+                    continue
+                p = Path(sf.file_path)
+                if not p.exists():
+                    # Already gone — mark as completed
+                    self.db.update_scan_file_status(record.id, sf.file_path, "completed")
+                    continue
+                if needs_full_disk_access(p):
+                    # Can't retry these — leave as failed
+                    log.info("Skipping FDA-protected path: %s", p)
+                    continue
+                if needs_privileges(p):
+                    priv_items.append((record, sf, p))
+                else:
+                    normal_items.append((record, sf, p))
+
+        # Retry normal files
+        for record, sf, p in normal_items:
+            try:
+                import shutil
+                if p.is_symlink() or p.is_file():
+                    p.unlink()
+                else:
+                    shutil.rmtree(p)
+                self.db.update_scan_file_status(record.id, sf.file_path, "completed")
+                log.info("Retry removed: %s", p)
+            except Exception as e:
+                log.warning("Retry failed for %s: %s", p, e)
+
+        # Retry privileged files in ONE batch
+        if priv_items:
+            commands = [f"rm -rf {shlex.quote(str(p))}" for _, _, p in priv_items]
+            batch_ok = run_privileged_batch(commands)
+            for record, sf, p in priv_items:
+                if batch_ok and not p.exists():
+                    self.db.update_scan_file_status(record.id, sf.file_path, "completed")
+                    log.info("Retry (privileged) removed: %s", p)
+                else:
+                    log.warning("Retry (privileged) failed for: %s", p)
+
+        # Mark scans as resolved if all files are now completed
+        for record, _ in self._scans:
+            remaining = self.db.get_scan_files(record.id)
+            all_done = all(f.removal_status in ("completed",) for f in remaining)
+            if all_done and record.id is not None:
                 self.db.mark_scan_resolved(record.id)
 
-        # Reload the dialog with updated data
+        # Reload
         self._scans = self._reload_scans()
         self._populate_tree()
         self._update_retry_button()

@@ -44,6 +44,61 @@ class Database:
         sql = schema_path.read_text()
         self.conn.executescript(sql)
         self.conn.commit()
+        self._migrate()
+
+    def _migrate(self) -> None:
+        """Apply schema migrations for existing databases."""
+        # Migration 1: Widen CHECK constraints on scan_history and scan_history_files
+        # to allow 'dismissed' and 'fda_required' statuses.
+        # SQLite doesn't support ALTER CHECK, so we recreate the tables.
+        # Check if the constraint allows 'dismissed' by trying an insert+rollback
+        needs_migrate = False
+        try:
+            self.conn.execute("SAVEPOINT migrate_check")
+            self.conn.execute(
+                "INSERT INTO scan_history (app_name, scanned_at, removal_status) "
+                "VALUES ('__migrate_test__', '2000-01-01', 'dismissed')"
+            )
+            self.conn.execute("ROLLBACK TO migrate_check")
+            self.conn.execute("RELEASE migrate_check")
+        except Exception:
+            self.conn.execute("ROLLBACK TO migrate_check")
+            self.conn.execute("RELEASE migrate_check")
+            needs_migrate = True
+
+        if needs_migrate:
+            # Old constraint blocks 'dismissed' — recreate tables
+            # Temporarily disable FK checks for the migration
+            self.conn.executescript("""
+                PRAGMA foreign_keys=OFF;
+                ALTER TABLE scan_history RENAME TO _scan_history_old;
+                CREATE TABLE scan_history (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    app_name TEXT NOT NULL,
+                    bundle_id TEXT,
+                    scanned_at TEXT NOT NULL,
+                    files_found INTEGER DEFAULT 0,
+                    files_removed INTEGER DEFAULT 0,
+                    removal_status TEXT DEFAULT 'pending'
+                        CHECK (removal_status IN ('pending','completed','partial','dismissed'))
+                );
+                INSERT INTO scan_history SELECT * FROM _scan_history_old;
+                DROP TABLE _scan_history_old;
+
+                ALTER TABLE scan_history_files RENAME TO _scan_history_files_old;
+                CREATE TABLE scan_history_files (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    scan_id INTEGER NOT NULL REFERENCES scan_history(id),
+                    file_path TEXT NOT NULL,
+                    removal_status TEXT DEFAULT 'pending'
+                        CHECK (removal_status IN ('pending','completed','failed','fda_required'))
+                );
+                INSERT INTO scan_history_files SELECT * FROM _scan_history_files_old;
+                DROP TABLE _scan_history_files_old;
+
+                PRAGMA foreign_keys=ON;
+            """)
+            self.conn.commit()
 
     def execute(self, sql: str, params: tuple = ()) -> sqlite3.Cursor:
         return self.conn.execute(sql, params)

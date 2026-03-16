@@ -94,6 +94,17 @@ class ScannerEngine:
                         is_symlink=is_symlink_or_alias(path),
                     ))
 
+        # Always include the .app bundle itself as a Definite match
+        app_path = app_info.path
+        if app_path.exists() and app_path not in seen:
+            seen.add(app_path)
+            result.definite.insert(0, FoundFile(
+                path=app_path,
+                size=path_size(app_path),
+                confidence="definite",
+                is_symlink=is_symlink_or_alias(app_path),
+            ))
+
         if progress_callback:
             progress_callback(100, "Scan complete")
 

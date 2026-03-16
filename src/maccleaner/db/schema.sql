@@ -19,14 +19,14 @@ CREATE TABLE IF NOT EXISTS scan_history (
     scanned_at TEXT NOT NULL,
     files_found INTEGER DEFAULT 0,
     files_removed INTEGER DEFAULT 0,
-    removal_status TEXT DEFAULT 'pending' CHECK (removal_status IN ('pending', 'completed', 'partial'))
+    removal_status TEXT DEFAULT 'pending' CHECK (removal_status IN ('pending', 'completed', 'partial', 'dismissed'))
 );
 
 CREATE TABLE IF NOT EXISTS scan_history_files (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     scan_id INTEGER NOT NULL REFERENCES scan_history(id),
     file_path TEXT NOT NULL,
-    removal_status TEXT DEFAULT 'pending' CHECK (removal_status IN ('pending', 'completed', 'failed'))
+    removal_status TEXT DEFAULT 'pending' CHECK (removal_status IN ('pending', 'completed', 'failed', 'fda_required'))
 );
 
 CREATE TABLE IF NOT EXISTS preferences (
