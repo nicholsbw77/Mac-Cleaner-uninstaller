@@ -1,0 +1,183 @@
+/* MacCleaner - Light Theme */
+
+QMainWindow, QWidget {
+    background-color: #f5f5f5;
+    color: #1d1d1f;
+    font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
+    font-size: 13px;
+}
+
+/* Sidebar */
+#Sidebar {
+    background-color: #e8e8ed;
+    border-right: 1px solid #d1d1d6;
+    min-width: 200px;
+    max-width: 200px;
+}
+
+#Sidebar::item {
+    padding: 8px 12px;
+    border-radius: 6px;
+    margin: 2px 6px;
+    color: #1d1d1f;
+}
+
+#Sidebar::item:selected {
+    background-color: #007aff;
+    color: white;
+}
+
+#Sidebar::item:hover:!selected {
+    background-color: #d1d1d6;
+}
+
+/* Content area */
+#ContentArea {
+    background-color: #ffffff;
+}
+
+/* App list */
+#AppList {
+    background-color: #ffffff;
+    border: none;
+    outline: none;
+}
+
+#AppList::item {
+    padding: 8px;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+#AppList::item:selected {
+    background-color: #e3f0ff;
+    color: #1d1d1f;
+}
+
+/* Search bar */
+QLineEdit {
+    background-color: #ffffff;
+    border: 1px solid #d1d1d6;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 13px;
+}
+
+QLineEdit:focus {
+    border-color: #007aff;
+}
+
+/* Buttons */
+QPushButton {
+    background-color: #007aff;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 20px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+QPushButton:hover {
+    background-color: #0066d6;
+}
+
+QPushButton:pressed {
+    background-color: #0055b3;
+}
+
+QPushButton:disabled {
+    background-color: #c7c7cc;
+    color: #8e8e93;
+}
+
+QPushButton#DestructiveButton {
+    background-color: #ff3b30;
+}
+
+QPushButton#DestructiveButton:hover {
+    background-color: #d93025;
+}
+
+QPushButton#SecondaryButton {
+    background-color: transparent;
+    color: #007aff;
+    border: 1px solid #007aff;
+}
+
+/* Tree widget for scan results */
+QTreeWidget {
+    background-color: #ffffff;
+    border: 1px solid #d1d1d6;
+    border-radius: 8px;
+    outline: none;
+}
+
+QTreeWidget::item {
+    padding: 4px;
+}
+
+QTreeWidget::item:selected {
+    background-color: #e3f0ff;
+    color: #1d1d1f;
+}
+
+/* Labels */
+QLabel#SectionHeader {
+    font-size: 11px;
+    font-weight: 600;
+    color: #8e8e93;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+QLabel#AppTitle {
+    font-size: 17px;
+    font-weight: 600;
+    color: #1d1d1f;
+}
+
+QLabel#SubTitle {
+    font-size: 13px;
+    color: #8e8e93;
+}
+
+/* Status bar */
+QStatusBar {
+    background-color: #f5f5f5;
+    color: #8e8e93;
+    font-size: 11px;
+}
+
+/* Splitter */
+QSplitter::handle {
+    background-color: #d1d1d6;
+    width: 1px;
+}
+
+/* Scrollbars */
+QScrollBar:vertical {
+    background: transparent;
+    width: 8px;
+    margin: 0;
+}
+
+QScrollBar::handle:vertical {
+    background: #c7c7cc;
+    border-radius: 4px;
+    min-height: 20px;
+}
+
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+    height: 0;
+}
+
+QScrollBar:horizontal {
+    background: transparent;
+    height: 8px;
+}
+
+QScrollBar::handle:horizontal {
+    background: #c7c7cc;
+    border-radius: 4px;
+    min-width: 20px;
+}
