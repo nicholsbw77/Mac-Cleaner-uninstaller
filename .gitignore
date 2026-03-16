@@ -1,0 +1,28 @@
+# Python venv
+bin/
+lib/
+include/
+pyvenv.cfg
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Build artifacts
+dist/
+build/
+*.egg-info/
+.eggs/
+
+# pytest
+.pytest_cache/
+.coverage
+
+# macOS
+.DS_Store
+*.swp
+
+# IDE
+.vscode/
+.idea/
