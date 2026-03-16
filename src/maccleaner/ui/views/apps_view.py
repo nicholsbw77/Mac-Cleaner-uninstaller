@@ -3,6 +3,7 @@ from PySide6.QtWidgets import (
     QListWidgetItem, QLabel, QPushButton, QSplitter, QProgressBar,
 )
 from PySide6.QtCore import Qt, Signal, QSize
+from PySide6.QtGui import QKeySequence, QShortcut
 
 from maccleaner.scanner.app_info import AppInfo
 from maccleaner.scanner.discovery import discover_apps
@@ -39,10 +40,21 @@ class AppsView(QWidget):
         left_layout.setContentsMargins(12, 12, 12, 12)
         left_layout.setSpacing(8)
 
+        # Search bar + refresh button row
+        search_row = QHBoxLayout()
+        search_row.setSpacing(6)
         self.search_bar = QLineEdit()
         self.search_bar.setPlaceholderText("Search applications...")
         self.search_bar.textChanged.connect(self._filter_apps)
-        left_layout.addWidget(self.search_bar)
+        search_row.addWidget(self.search_bar, 1)
+
+        self.refresh_button = QPushButton("↺")
+        self.refresh_button.setObjectName("SecondaryButton")
+        self.refresh_button.setToolTip("Refresh app list (⌘R)")
+        self.refresh_button.setFixedWidth(32)
+        self.refresh_button.clicked.connect(self.refresh_apps)
+        search_row.addWidget(self.refresh_button)
+        left_layout.addLayout(search_row)
 
         self.app_list = QListWidget()
         self.app_list.setObjectName("AppList")
@@ -126,6 +138,17 @@ class AppsView(QWidget):
 
         splitter.addWidget(right)
         splitter.setSizes([280, 720])
+
+    def refresh_apps(self):
+        """Reload the application list from disk and reset the detail panel."""
+        self._current_app = None
+        self._reset_detail()
+        self.app_title.setText("Select an app")
+        self.app_version.setText("")
+        self.app_path_label.setText("")
+        self.icon_label.clear()
+        self.scan_button.setEnabled(False)
+        self._load_apps()
 
     def _load_apps(self):
         self.app_list.clear()

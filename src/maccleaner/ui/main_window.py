@@ -86,6 +86,11 @@ class MainWindow(QMainWindow):
 
         # File menu
         file_menu = menu_bar.addMenu("File")
+        refresh_action = QAction("Refresh App List", self)
+        refresh_action.setShortcut(QKeySequence("Ctrl+R"))
+        refresh_action.triggered.connect(lambda: self.apps_view.refresh_apps())
+        file_menu.addAction(refresh_action)
+        file_menu.addSeparator()
         quit_action = QAction("Quit MacCleaner", self)
         quit_action.setShortcut(QKeySequence("Ctrl+Q"))
         quit_action.triggered.connect(self.close)
@@ -127,7 +132,7 @@ class MainWindow(QMainWindow):
         for record in incomplete:
             files = self.db.get_scan_files(record.id)
             scan_data.append((record, files))
-        dialog = RecoveryDialog(scan_data, self)
+        dialog = RecoveryDialog(scan_data, db=self.db, parent=self)
         dialog.exec()
 
     def _on_uninstall_requested(self, app_info, selected_files):
@@ -166,3 +171,6 @@ class MainWindow(QMainWindow):
             self.status_bar.showMessage(
                 f"Removed {removed} items. {failed} failed (may need Full Disk Access)."
             )
+
+        # Refresh the app list so removed apps no longer appear
+        self.apps_view.refresh_apps()

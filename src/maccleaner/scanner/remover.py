@@ -94,6 +94,10 @@ class FileRemover:
                 else:
                     shutil.rmtree(path)
             return True
+        except PermissionError:
+            # Fall back to privileged removal for permission-denied paths
+            # (e.g. ~/Library/Containers without Full Disk Access)
+            return self._remove_privileged(path)
         except Exception:
             return False
 

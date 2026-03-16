@@ -24,5 +24,12 @@ def needs_privileges(path: Path) -> bool:
         "/var/db/",
         "/System/",
     ]
+    # ~/Library/Containers and ~/Library/Group Containers require Full Disk Access
+    # on modern macOS; fall back to privileged removal for these too.
+    home = str(Path.home())
+    user_protected_prefixes = [
+        f"{home}/Library/Containers/",
+        f"{home}/Library/Group Containers/",
+    ]
     path_str = str(path)
-    return any(path_str.startswith(p) for p in privileged_prefixes)
+    return any(path_str.startswith(p) for p in privileged_prefixes + user_protected_prefixes)

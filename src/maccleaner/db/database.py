@@ -139,6 +139,20 @@ class Database:
         ).fetchall()
         return [ScanFile(**dict(r)) for r in rows]
 
+    def mark_scan_resolved(self, scan_id: int) -> None:
+        """Mark a partial scan as dismissed so it no longer appears in recovery."""
+        self.execute(
+            "UPDATE scan_history SET removal_status = 'dismissed' WHERE id = ?",
+            (scan_id,),
+        )
+        self.commit()
+
+    def delete_scan_record(self, scan_id: int) -> None:
+        """Permanently remove a scan record and its associated files."""
+        self.execute("DELETE FROM scan_history_files WHERE scan_id = ?", (scan_id,))
+        self.execute("DELETE FROM scan_history WHERE id = ?", (scan_id,))
+        self.commit()
+
     # --- Preferences ---
 
     def get_preference(self, key: str, default: Optional[str] = None) -> Optional[str]:
